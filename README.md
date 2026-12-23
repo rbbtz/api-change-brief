@@ -4,7 +4,7 @@
 
 **[Open the live demo](https://rbbtz.github.io/api-change-brief/)**
 
-![A map of 321 API endpoints with the few this customer uses outlined in white](docs/screenshot.png)
+![A dark patch panel with 321 sockets and cables running to the seven endpoints this customer uses](docs/screenshot.png)
 
 ---
 
@@ -56,6 +56,10 @@ Plaid marks breaking changes in its [changelog](https://github.com/plaid/plaid-o
 | **10** | **Would affect a customer who last looked in December 2025** |
 
 The tool finds all 10. They are now tests. I sorted the entries by hand, so the grouping is my judgment.
+
+## Why it looks this way
+
+The page is a telephone patch panel. Each socket is an endpoint, grouped by the first part of its path. Cables run to the ones a customer uses, and the cable color says how urgent the changes are. It answers the account manager's real question at a glance: which of these lines is mine, and is it live?
 
 ## Limits
 
