@@ -15,6 +15,8 @@
   let customer = names[0];
   let chosen = new Set(CUSTOMERS[customer]);
   const off = new Set();
+  let only = null;     // one endpoint picked from the row of plugs
+  let last = new Set(); // cables already drawn, so only new ones animate
 
   const source = () => own || view;
   const key = (g) => [g.level, g.side, g.kind, g.field].join('|');
@@ -24,37 +26,80 @@
   function draw() {
     const src = source();
     const used = src.endpoints.filter((e) => chosen.has(e));
+    if (!chosen.has(only)) only = null;
     const groups = ApiDiff.group(src.changes, used);
     const active = groups.filter((g) => !off.has(key(g)));
     $('headline').textContent = `${own ? 'This' : 'Plaid’s'} API description changed ${plural(src.total, 'time')}. ${own ? 'You have' : 'This customer has'} ${plural(active.length, 'change')} to check.`;
-    $('map').innerHTML = src.endpoints.map((e) => `<i class="${worst(src.changes[e])}${chosen.has(e) ? ' on' : ''}" title="${esc(e)}"></i>`).join('');
-    $('map').setAttribute('aria-label', `One square for each of the ${src.endpoints.length} endpoints. ${Object.keys(src.changes).length} have a change to check. ${used.length} are used by this customer.`);
-    $('key').innerHTML = `<span>One square per endpoint</span><span><i class="on"></i>Used by this customer</span><span><i class="must"></i>Must act</span><span><i class="use"></i>Act if used</span><span><i class="watch"></i>New case</span><span><i></i>Nothing to check</span>`;
-
-    $('intro').textContent = groups.length
-      ? `Changes to a shared object appear once, however many endpoints return it. Mark a change if it does not apply to this customer.`
-      : '';
-    $('list').innerHTML = groups.length ? ['must', 'use', 'watch'].map((level) => {
-      const mine = groups.filter((g) => g.level === level);
+    panel(used); untangle(used); plugs(used);
+    const seen = only ? groups.filter((g) => g.endpoints.includes(only)) : groups;
+    $('listhead').innerHTML = only ? `What to check on <code>${esc(only)}</code>` : 'What to check';
+    $('intro').innerHTML = only ? '<button type="button" class="link" data-all>Show every endpoint</button>'
+      : groups.length ? 'A change to a shared object appears once, however many endpoints return it. Mark a change if it does not apply and the note rewrites itself.' : '';
+    $('list').innerHTML = seen.length ? ['must', 'use', 'watch'].map((level) => {
+      const mine = seen.filter((g) => g.level === level);
       return mine.length ? `<div class="level ${level}"><h3><b>${mine.length}</b> ${TITLES[level]}</h3>${mine.map((g) => {
         const k = key(g), text = ApiDiff.explain(g, '\u0001');
         const html = esc(text).replace('\u0001', `<code>${esc(g.field)}</code>`);
         const more = g.fields.length > 1 ? ` Also in ${plural(g.fields.length - 1, 'similar field')}.` : '';
         return `<div class="row${off.has(k) ? ' off' : ''}"><div>${html}<small>${g.side === 'request' ? 'Sent to' : g.side === 'response' ? 'Returned by' : 'Endpoint'} ${g.endpoints.map(esc).join(', ')}.${more}</small></div><button type="button" data-k="${esc(k)}" aria-pressed="${off.has(k)}">${off.has(k) ? 'Put back' : 'Does not apply'}</button></div>`;
       }).join('')}</div>` : '';
-    }).join('') : `<p class="none">${used.length ? 'Nothing to check on these endpoints.' : 'Choose at least one endpoint below.'}</p>`;
-
+    }).join('') : `<p class="none">${used.length ? 'Nothing to check here.' : 'Plug in at least one endpoint above.'}</p>`;
     $('note').textContent = used.length ? Note.write({ api: own ? own.title : 'Plaid API', since: own ? null : view.date, until: plaid.to.date, checked: used.length, groups: active }) : '';
-    $('usecount').textContent = `${used.length} of ${src.endpoints.length} chosen.`;
-    ends();
+    $('say').textContent = `${used.length} of ${src.endpoints.length} endpoints plugged in. Choose any socket to add or remove one.`;
+    hits(); cables(used);
   }
 
-  function ends() {
+  // Endpoints sit in modules by the first part of their path. Small families share one module.
+  function panel(used) {
+    const src = source(), fam = {};
+    for (const e of src.endpoints) (fam[e.split('/')[1] || 'root'] ||= []).push(e);
+    const big = Object.entries(fam).filter(([, l]) => l.length >= 4).sort((a, b) => b[1].length - a[1].length);
+    const small = Object.entries(fam).filter(([, l]) => l.length < 4).flatMap(([, l]) => l);
+    if (small.length) big.push(['everything else', small]);
+    $('panel').innerHTML = big.map(([name, list]) => `<div class="mod"><div class="jacks">${list.sort().map((e) => `<i data-e="${esc(e)}" class="${worst(src.changes[e])}${chosen.has(e) ? ' on' : ''}" title="${esc(e)}"></i>`).join('')}</div><span>${esc(name.replace(/_/g, ' '))}</span></div>`).join('');
+    $('panel').setAttribute('aria-label', `${src.endpoints.length} endpoints grouped by the first part of their path. ${Object.keys(src.changes).length} have a change to check. ${used.length} are plugged in for this customer.`);
+  }
+
+  // Plugs follow the left-to-right order of their sockets, so the cables cross as little as possible.
+  function untangle(used) {
+    const x = new Map([...$('panel').querySelectorAll('.on')].map((i) => [i.dataset.e, i.getBoundingClientRect().left]));
+    if (used.length > MAX) { const rank = { must: 0, use: 1, watch: 2, '': 3 }; const of = (e) => rank[worst(source().changes[e])]; used.sort((a, b) => of(a) - of(b)); }
+    const show = used.splice(0, MAX); if (innerWidth > 820) show.sort((a, b) => x.get(a) - x.get(b));
+    used.unshift(...show);
+  }
+
+  const MAX = 14; // past this many the row of plugs stops being readable
+  function plugs(used) {
+    const src = source();
+    $('ends').innerHTML = used.length ? used.slice(0, MAX).map((e) => {
+      const n = ApiDiff.group(src.changes, [e]).filter((g) => !off.has(key(g))).length;
+      return `<button type="button" data-p="${esc(e)}" class="${worst(src.changes[e]) || 'quiet'}" aria-pressed="${only === e}"><code>${esc(e).replace(/([/_])/g, '<wbr>$1')}</code><span>${n ? plural(n, 'change') : 'No change'}</span></button>`;
+    }).join('') + (used.length > MAX ? `<p>${used.length - MAX} more are plugged in.</p>` : '') : '<p>No endpoint is plugged in.</p>';
+  }
+
+  function cables(used) {
+    const box = $('rack').getBoundingClientRect(), svg = $('cables'), stacked = innerWidth <= 820;
+    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    const jack = new Map([...$('panel').querySelectorAll('.on')].map((i) => [i.dataset.e, i]));
+    const order = [...$('ends').querySelectorAll('[data-p]')].map((b) => b.dataset.p);
+    svg.innerHTML = order.map((e, i) => {
+      const a = jack.get(e).getBoundingClientRect(), b = $('ends').children[i].getBoundingClientRect();
+      const x1 = a.left - box.left + a.width / 2, y1 = a.top - box.top + a.height / 2;
+      const x2 = b.left - box.left + (stacked ? 0 : 15), y2 = b.top - box.top + (stacked ? b.height / 2 : 0);
+      const drop = y2 - y1;
+      const d = stacked ? `M${x1} ${y1}C${x1} ${y1 + 90} ${x2 - 26} ${y1 + 60} ${x2 - 17} ${Math.min(y2 - 10, y1 + 230)}S${x2 - 24} ${y2} ${x2} ${y2}`
+        : `M${x1} ${y1}C${x1} ${y1 + drop * 0.75} ${x2} ${y2 - drop * 0.55} ${x2} ${y2}`;
+      const c = worst(source().changes[e]) || 'quiet';
+      return `<g class="${c}${only && only !== e ? ' dim' : ''}${last.has(e) ? '' : ' new'}"><path class="sh" d="${d}"/><path pathLength="1" d="${d}"/><circle cx="${x1}" cy="${y1}" r="${stacked ? 6 : 8}"/><circle class="tip" cx="${x2}" cy="${y2}" r="5"/></g>`;
+    }).join('');
+    last = new Set(used);
+  }
+
+  function hits() {
     const q = $('find').value.trim().toLowerCase();
-    const all = source().endpoints.filter((e) => e.toLowerCase().includes(q));
-    all.sort((a, b) => chosen.has(b) - chosen.has(a) || a.localeCompare(b));
-    $('ends').innerHTML = all.slice(0, 80).map((e) => `<label><input type="checkbox" value="${esc(e)}"${chosen.has(e) ? ' checked' : ''}><code>${esc(e)}</code></label>`).join('')
-      + (all.length > 80 ? `<p>${all.length - 80} more. Search to narrow the list.</p>` : all.length ? '' : '<p>No endpoint matches.</p>');
+    for (const i of $('panel').querySelectorAll('i')) i.classList.toggle('miss', !!q && !i.dataset.e.toLowerCase().includes(q));
+    const all = q ? source().endpoints.filter((e) => e.toLowerCase().includes(q)) : [];
+    $('hits').innerHTML = all.slice(0, 12).map((e) => `<button type="button" data-h="${esc(e)}" aria-pressed="${chosen.has(e)}">${esc(e)}</button>`).join('') + (all.length > 12 ? `<span>${all.length - 12} more</span>` : q && !all.length ? '<span>No endpoint matches.</span>' : '');
   }
 
   function menus() {
@@ -68,14 +113,17 @@
     customer = e.target.value;
     if (customer === 'Every endpoint') chosen = new Set(own.endpoints);
     else if (CUSTOMERS[customer]) chosen = new Set(CUSTOMERS[customer]);
-    off.clear(); draw();
+    off.clear(); only = null; draw();
   };
   $('since').onchange = (e) => { view = plaid.from[+e.target.value]; off.clear(); draw(); };
-  $('find').oninput = ends;
-  $('ends').onchange = (e) => {
-    chosen[e.target.checked ? 'add' : 'delete'](e.target.value);
-    customer = 'Custom'; $('customer').value = 'Custom'; draw();
-  };
+  const plug = (e) => { chosen.has(e) ? chosen.delete(e) : chosen.add(e); customer = 'Custom'; $('customer').value = 'Custom'; draw(); };
+  $('find').oninput = () => { hits(); cables(source().endpoints.filter((e) => chosen.has(e))); };
+  $('hits').onclick = (e) => { const h = e.target.dataset.h; if (!h) return; plug(h); [...document.querySelectorAll('[data-h]')].find((b) => b.dataset.h === h)?.focus({ preventScroll: true }); };
+  $('panel').onclick = (e) => { if (e.target.dataset.e) plug(e.target.dataset.e); };
+  $('panel').onpointerover = (e) => { if (e.target.dataset.e) $('say').textContent = e.target.dataset.e; };
+  $('panel').onpointerleave = () => { $('say').textContent = `${source().endpoints.filter((e) => chosen.has(e)).length} of ${source().endpoints.length} endpoints plugged in. Choose any socket to add or remove one.`; };
+  $('ends').onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; const p = b.dataset.p; only = only === p ? null : p; draw(); [...document.querySelectorAll('[data-p]')].find((x) => x.dataset.p === p)?.focus({ preventScroll: true }); };
+  $('intro').onclick = (e) => { if ('all' in e.target.dataset) { only = null; draw(); } };
   $('list').onclick = (e) => {
     const k = e.target.dataset.k; if (!k) return;
     off.has(k) ? off.delete(k) : off.add(k); draw();
@@ -111,4 +159,7 @@
   $('fileold').onchange = $('filenew').onchange = compareFiles;
 
   menus(); draw();
+  let width = 0;
+  new ResizeObserver(() => { const w = $('rack').clientWidth; if (w !== width) { width = w; cables(source().endpoints.filter((e) => chosen.has(e))); } }).observe($('rack'));
+  document.fonts?.ready.then(() => cables(source().endpoints.filter((e) => chosen.has(e))));
 }
