@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API change brief</title>
+<meta name="description" content="Shows which changes to an API matter to one customer, and writes the note to send them.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231240e0'/%3E%3Crect x='6' y='6' width='9' height='9' fill='%23fff'/%3E%3Crect x='17' y='6' width='9' height='9' fill='%23ffc21a'/%3E%3Crect x='6' y='17' width='9' height='9' fill='%23fff'/%3E%3Crect x='17' y='17' width='9' height='9' fill='%23fff' opacity='.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="name">API change brief</p>
+    <h1 id="headline"></h1>
+    <div class="pick">
+      <label>Customer <select id="customer"></select></label>
+      <label id="sincebox">Last reviewed <select id="since"></select></label>
+    </div>
+    <div class="map" id="map" role="img"></div>
+    <p class="key" id="key"></p>
+  </div>
+</header>
+<main class="wrap">
+  <section>
+    <h2>What to check</h2>
+    <p id="intro"></p>
+    <div id="list"></div>
+  </section>
+  <div class="two">
+    <section>
+      <h2>Note to the customer</h2>
+      <p>Rewritten as you mark changes that do not apply.</p>
+      <pre id="note"></pre>
+      <p><button type="button" id="copy">Copy the note</button> <span id="copied" role="status"></span></p>
+    </section>
+    <section>
+      <h2>Endpoints they use</h2>
+      <p id="usecount"></p>
+      <label class="find">Find an endpoint <input id="find" type="search" placeholder="transfer"></label>
+      <div id="ends"></div>
+    </section>
+  </div>
+  <section>
+    <h2>Compare your own API</h2>
+    <p>Choose two versions of an OpenAPI 3 file, in JSON or YAML. They are read in your browser and never uploaded.</p>
+    <div class="files">
+      <label>Older version <input type="file" id="fileold" accept=".json,.yml,.yaml"></label>
+      <label>Newer version <input type="file" id="filenew" accept=".json,.yml,.yaml"></label>
+    </div>
+    <p id="filestatus" role="status"></p>
+  </section>
+  <footer>
+    <p>The changes are real. They come from the API description Plaid publishes at <a href="https://github.com/plaid/plaid-openapi">github.com/plaid/plaid-openapi</a>. The four customers are invented. This is an independent portfolio project and is not connected to Plaid.</p>
+    <p>A change in the description is a reason to check, not proof that the API behaves differently. Some edits correct the documentation to match what the API already did.</p>
+    <p>Made by <a href="https://github.com/rbbtz">Rob Betz</a>.</p>
+  </footer>
+</main>
+<script src="vendor/js-yaml.min.js"></script>
+<script src="data/plaid.js"></script>
+<script src="src/diff.js"></script>
+<script src="src/note.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
