@@ -15,10 +15,10 @@
     const period = since ? `between ${day(since)} and ${day(until)}` : 'between the two versions';
     const lines = [];
     if (!groups.length) {
-      return `Hi,\n\nWe compared the ${api} description ${period} for the ${checked} endpoints you use. We found nothing you need to change.\n\nWe will check again at the next release.`;
+      return `Hi,\n\nWe compared the ${api} description ${period} for the ${checked === 1 ? 'one endpoint' : `${checked} endpoints`} you use. We found nothing you need to change.\n\nWe will check again at the next release.`;
     }
     const must = groups.filter((g) => g.level === 'must').length;
-    lines.push('Hi,', '', `We compared the ${api} description ${period} for the ${checked} endpoints you use.`);
+    lines.push('Hi,', '', `We compared the ${api} description ${period} for the ${checked === 1 ? 'one endpoint' : `${checked} endpoints`} you use.`);
     lines.push(must
       ? `${must} ${must === 1 ? 'change needs' : 'changes need'} an update on your side. The rest are worth a quick check.`
       : 'Nothing needs an update from every customer. A few changes are worth a quick check against your code.');

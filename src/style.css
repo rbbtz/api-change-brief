@@ -57,12 +57,15 @@ select { min-height: 48px; padding: 0 12px; border: 0; border-bottom: 2px solid 
 .sheet { background: #fff; padding: clamp(20px, 2.6vw, 38px); position: sticky; top: 20px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 16px/1.55 "Host Grotesk", system-ui, sans-serif; margin: 16px 0; max-height: 62vh; overflow: auto; }
 #copy { border: 0; background: var(--ink); color: #fff; border-radius: 25px; min-height: 50px; padding: 0 24px; font-weight: 600; cursor: pointer; }
+.first { display: grid; grid-template-columns: 1fr 1.35fr; gap: 20px 60px; border-top: 2px solid var(--ink); margin-top: 60px; padding-top: 26px; } .first p { margin-top: 8px; } #ranks button { display: grid; grid-template-columns: 1fr auto; gap: 2px 20px; align-items: center; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #c9c4dd; background: none; padding: 13px 0; cursor: pointer; } #ranks button:first-child { padding-top: 0; } #ranks b { font-weight: 600; } #ranks button:hover b, #ranks [aria-pressed=true] b { text-decoration: underline; text-underline-offset: 4px; } #ranks small { grid-column: 1 / -1; color: var(--soft); font-size: 14px; }
+#ranks i { font-style: normal; font-size: 14.5px; font-weight: 600; padding: 3px 10px; margin-left: 5px; display: inline-block; background: var(--watch); } #ranks .must { background: var(--must); } #ranks .use { background: var(--use); }
+.first button#allnotes, .btn { border: 0; background: var(--ink); color: #fff; border-radius: 25px; min-height: 50px; padding: 0 24px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; position: relative; margin-top: 10px; } .btn input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; } .btn:focus-within { outline: 3px solid var(--must); outline-offset: 2px; } #logsay { font-weight: 600; }
 .yours { display: grid; grid-template-columns: 1fr 1.35fr; gap: 20px 60px; border-top: 2px solid var(--ink); margin-top: 60px; padding-top: 26px; }
 #filestatus { font-weight: 600; margin-top: 10px; }
 .files { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .files label { display: grid; gap: 8px; font-weight: 600; align-content: start; } .files input { font-weight: 400; max-width: 100%; font-size: 15px; }
 footer { border-top: 1px solid #b9b2d3; margin-top: 56px; padding: 18px 0 46px; color: var(--soft); font-size: 14px; } footer p { max-width: 84ch; margin-bottom: 8px; }
-@media (max-width: 820px) {
-  header, .two, .yours, .files { grid-template-columns: 1fr; gap: 24px; } .name { margin-bottom: 0; }
+@media (max-width: 820px) { #ranks button { grid-template-columns: 1fr; } #ranks i { margin: 2px 5px 0 0; }
+  header, .two, .first, .yours, .files { grid-template-columns: 1fr; gap: 24px; } .name { margin-bottom: 0; }
   .find, .find input { width: 100%; } .find span { flex: none; }
   .jacks { grid-template-rows: repeat(4, 12px); grid-auto-columns: 12px; gap: 4px; } .jacks i { border-width: 1.5px; } .mod { padding: 8px 9px 6px; } .mod span { font-size: 12px; }
   .panel { padding-left: 26px; }

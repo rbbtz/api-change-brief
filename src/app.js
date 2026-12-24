@@ -8,7 +8,7 @@
     'Business onboarding tool': ['/link/token/create', '/business_verification/create', '/business_verification/get', '/watchlist_screening/entity/create', '/watchlist_screening/entity/get'],
   };
   const TITLES = { must: 'Every customer on this endpoint must act', use: 'Act only if you use the field', watch: 'Handle a new case' };
-  const names = Object.keys(CUSTOMERS);
+  let names = Object.keys(CUSTOMERS), traffic = null; // traffic: calls by customer, once a log is loaded
   const plaid = window.PLAID;
   let own = null;      // a comparison made from the visitor's own files
   let view = plaid.from[0];
@@ -46,7 +46,16 @@
     }).join('') : `<p class="none">${used.length ? 'Nothing to check here.' : 'Plug in at least one endpoint above.'}</p>`;
     $('note').textContent = used.length ? Note.write({ api: own ? own.title : 'Plaid API', since: own ? null : view.date, until: plaid.to.date, checked: used.length, groups: active }) : '';
     $('say').textContent = `${used.length} of ${src.endpoints.length} endpoints plugged in. Choose any socket to add or remove one.`;
-    hits(); cables(used);
+    hits(); cables(used); ranks();
+  }
+
+  // The same comparison for every customer at once, so the first call goes to whoever breaks first.
+  const book = () => Usage.rank(traffic || Object.entries(CUSTOMERS).map(([name, l]) => ({ name, calls: Object.fromEntries(l.filter((e) => source().endpoints.includes(e)).map((e) => [e, 1])) })), source().changes, ApiDiff.group);
+  function ranks() {
+    const l = own && !traffic ? [] : book(), hurt = l.filter((c) => c.must).length;
+    $('ranksay').textContent = !l.length ? 'Load a log to see which of your customers call the endpoints that changed.' : `${hurt ? `${hurt} of ${l.length} ${hurt === 1 ? 'has' : 'have'} a change that will break them.` : `None of these ${l.length} has a change that will break them.`}${traffic ? '' : ' These customers are invented. Load a log with a customer and a path on each line to see your own.'}`;
+    $('ranks').innerHTML = l.slice(0, 30).map((c) => `<button type="button" data-w="${esc(c.name)}" aria-pressed="${c.name === customer}"><b>${esc(c.name)}</b><span>${[c.must && `<i class="must">${c.must} must fix</i>`, c.use && `<i class="use">${c.use} to check</i>`, c.watch && `<i class="watch">${plural(c.watch, 'new case')}</i>`].filter(Boolean).join('') || 'Nothing to do'}</span>${traffic ? `<small>${plural(c.total, 'call')}${c.risk ? `, ${Math.round((100 * c.risk) / c.total)}% through something that breaks` : ''}</small>` : ''}</button>`).join('') + (l.length > 30 ? `<p>${l.length - 30} more in the download.</p>` : '');
+    $('allnotes').hidden = !l.length;
   }
 
   // Endpoints sit in modules by the first part of their path. Small families share one module.
@@ -103,7 +112,7 @@
   }
 
   function menus() {
-    $('customer').innerHTML = (own ? ['Every endpoint', 'Custom'] : [...names, 'Custom']).map((n) => `<option${n === customer ? ' selected' : ''}>${n}</option>`).join('');
+    $('customer').innerHTML = (own ? ['Every endpoint', ...(traffic ? names : []), 'Custom'] : [...names, 'Custom']).map((n) => `<option${n === customer ? ' selected' : ''}>${n}</option>`).join('');
     $('sincebox').hidden = !!own;
     $('sincebox').style.display = own ? 'none' : '';
     $('since').innerHTML = plaid.from.map((f, i) => `<option value="${i}">${Note.day(f.date)}</option>`).join('');
@@ -112,8 +121,21 @@
   $('customer').onchange = (e) => {
     customer = e.target.value;
     if (customer === 'Every endpoint') chosen = new Set(own.endpoints);
-    else if (CUSTOMERS[customer]) chosen = new Set(CUSTOMERS[customer]);
+    else choose(customer);
     off.clear(); only = null; draw();
+  };
+  function choose(name) { const t = traffic && traffic.find((c) => c.name === name); if (t) chosen = new Set(Object.keys(t.calls)); else if (CUSTOMERS[name]) chosen = new Set(CUSTOMERS[name]); }
+  $('ranks').onclick = (e) => { const b = e.target.closest('[data-w]'); if (!b) return; customer = b.dataset.w; choose(customer); off.clear(); only = null; menus(); draw(); $('rack').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  $('log').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const r = Usage.read(await f.text(), source().endpoints); traffic = r.customers; names = book().map((c) => c.name); customer = names[0]; choose(customer); off.clear(); only = null; menus(); draw();
+      $('logsay').textContent = `${plural(traffic.length, 'customer')} found in ${f.name}.${r.unknown.length ? ` ${plural(r.unknown.length, 'path')} not in this API: ${r.unknown.slice(0, 3).join(', ')}${r.unknown.length > 3 ? ' and others' : ''}.` : ''}`;
+    } catch (err) { $('logsay').textContent = err instanceof SyntaxError ? 'That log could not be read. Use CSV, JSON lines or a HAR file.' : err.message; }
+  };
+  $('allnotes').onclick = () => {
+    const text = book().map((c) => `${c.name}\n${'='.repeat(c.name.length)}\n\n${Note.write({ api: own ? own.title : 'Plaid API', since: own ? null : view.date, until: plaid.to.date, checked: c.used.length, groups: c.groups })}`).join('\n\n\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'customer-notes.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   $('since').onchange = (e) => { view = plaid.from[+e.target.value]; off.clear(); draw(); };
   const plug = (e) => { chosen.has(e) ? chosen.delete(e) : chosen.add(e); customer = 'Custom'; $('customer').value = 'Custom'; draw(); };
@@ -151,7 +173,7 @@
         if (keep.length) changes[name] = keep;
       }
       own = { title: String((now.info || {}).title || 'API'), endpoints: Object.keys(ApiDiff.endpoints(old)), total: ApiDiff.group(result, Object.keys(result), true).length, changes };
-      customer = 'Every endpoint'; chosen = new Set(own.endpoints); off.clear();
+      traffic = null; $('logsay').textContent = ''; customer = 'Every endpoint'; chosen = new Set(own.endpoints); off.clear();
       menus(); draw(); scrollTo(0, 0);
       $('filestatus').textContent = 'Showing your files. Reload the page to go back to the Plaid example.';
     } catch (err) { $('filestatus').textContent = `That did not work. ${err.message}`; }
