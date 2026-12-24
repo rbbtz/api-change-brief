@@ -19,6 +19,7 @@
     <label id="sincebox">Last reviewed <select id="since"></select></label>
   </div>
 </header>
+<main>
 <div class="rack" id="rack">
   <div class="top">
     <p id="say" role="status"></p>
@@ -30,7 +31,7 @@
   <svg id="cables" aria-hidden="true"></svg>
   <p class="key"><span><i class="must"></i>Everyone here must act</span><span><i class="use"></i>Act only if you use the field</span><span><i class="watch"></i>Handle a new case</span><span><i class="quiet"></i>Nothing to check</span></p>
 </div>
-<main class="wrap">
+<div class="wrap">
   <div class="two">
     <section>
       <h2 id="listhead"></h2>
@@ -39,7 +40,7 @@
     </section>
     <section class="sheet">
       <h2>Note to the customer</h2>
-      <pre id="note"></pre>
+      <pre id="note" tabindex="0" role="region" aria-label="Note to the customer"></pre>
       <p class="acts"><button type="button" id="copy">Copy the note</button> <span id="copied" role="status"></span></p>
     </section>
   </div>
@@ -64,6 +65,7 @@
     <p>A change in the description is a reason to check, not proof that the API behaves differently. Some edits correct the documentation to match what the API already did.</p>
     <p>Made by <a href="https://github.com/rbbtz">Rob Betz</a>.</p>
   </footer>
+</div>
 </main>
 <script src="vendor/js-yaml.min.js"></script>
 <script src="data/plaid.js"></script>
