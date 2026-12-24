@@ -29,7 +29,18 @@ This tool starts from the endpoints one customer uses. It finds the changes that
 | Lists a shared change once | Plaid's account object appears on dozens of endpoints. Repeating it would bury the rest. |
 | Lets you mark a change as not relevant | Only the account manager knows the customer never uses that option |
 | Writes the note | The work is finished when the customer has been told |
+| Reads a request log | Finds each customer's endpoints, so nobody has to choose them by hand |
+| Ranks customers | Tells you who to call first |
+| Writes every note at once | A release can touch dozens of customers |
 | Compares your own files | Works with any OpenAPI 3 description, read in the browser |
+
+The log can be a CSV, one JSON record per line, or a HAR file from a browser. Each row needs a customer and a path.
+
+To stop a release that would break a customer:
+
+```
+node bin/api-change-brief.js old.yml new.yml usage.csv --notes notes --fail-on must
+```
 
 ## How urgent is a change
 
@@ -78,9 +89,8 @@ These are proposed measures. The project has not been tested with users yet.
 
 ## What I would do next
 
-1. Read the endpoints from a customer's API logs, so nobody has to choose them by hand.
-2. Watch three account managers handle a real release and see what they cut from the note.
-3. Add webhooks, where a new event type can surprise a customer in the same way.
+1. Watch three account managers handle a real release and see what they cut from the note.
+2. Add webhooks, where a new event type can surprise a customer in the same way.
 
 ## Run it
 
@@ -99,10 +109,12 @@ node scripts/get_plaid.js
 ```
 src/diff.js            comparison, levels, grouping and wording
 src/note.js            the customer note
+src/usage.js           reads request logs and ranks customers
 src/app.js             interface
+bin/                   the command line version
 data/plaid.js          changes between five earlier versions and the latest
 scripts/get_plaid.js   downloads the versions and builds that file
-test/                  21 tests, 10 of them from Plaid's own notes
+test/                  26 tests, 10 of them from Plaid's own notes
 vendor/                js-yaml 4.1.0, MIT License
 ```
 

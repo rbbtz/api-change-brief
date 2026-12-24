@@ -43,6 +43,11 @@
       <p class="acts"><button type="button" id="copy">Copy the note</button> <span id="copied" role="status"></span></p>
     </section>
   </div>
+  <section class="first">
+    <div><h2>Who to tell first</h2><p id="ranksay"></p>
+      <p class="acts"><label class="btn">Load your request log<input type="file" id="log" accept=".csv,.tsv,.json,.jsonl,.har,.log,.txt"></label></p><p id="logsay" role="status"></p></div>
+    <div><div id="ranks"></div><p class="acts"><button type="button" id="allnotes">Download every note</button></p></div>
+  </section>
   <section class="yours">
     <div>
       <h2>Compare your own API</h2>
@@ -64,6 +69,7 @@
 <script src="data/plaid.js"></script>
 <script src="src/diff.js"></script>
 <script src="src/note.js"></script>
+<script src="src/usage.js"></script>
 <script src="src/app.js"></script>
 </body>
 </html>
