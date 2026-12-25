@@ -72,6 +72,8 @@ The tool finds all 10. They are now tests. I sorted the entries by hand, so the 
 
 The page is a telephone patch panel. Each socket is an endpoint, grouped by the first part of its path. Cables run to the ones a customer uses, and the cable color says how urgent the changes are. It answers the account manager's real question at a glance: which of these lines is mine, and is it live?
 
+The colors come from one set in _A Dictionary of Color Combinations_, which Sanzo Wada began in the 1930s. Every project of mine uses the same set.
+
 ## Limits
 
 - **It compares descriptions, not behavior.** Some edits correct the documentation to match what the API already did. A result is a reason to check.
